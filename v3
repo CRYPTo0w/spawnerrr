@@ -1,0 +1,178 @@
+-- USER SETTINGS
+local CUSTOM_NAME = "Crypt0ow"
+local CUSTOM_PFP = "rbxassetid://89855177663293"
+
+-- SERVICES
+local UIS = game:GetService("UserInputService")
+local screenGui = Instance.new("ScreenGui")
+screenGui.Parent = game:GetService("CoreGui")
+
+--------------------------------------------------
+-- MAIN FRAME
+--------------------------------------------------
+local frame = Instance.new("Frame")
+frame.Size = UDim2.new(0.35,0,0.45,0)
+frame.Position = UDim2.new(0.325,0,0.275,0)
+frame.BackgroundColor3 = Color3.fromRGB(15,15,15)
+frame.BorderSizePixel = 0
+frame.Parent = screenGui
+
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0.08,0)
+corner.Parent = frame
+
+--------------------------------------------------
+-- PROFILE PICTURE
+--------------------------------------------------
+local pfp = Instance.new("ImageLabel")
+pfp.Size = UDim2.new(0.2,0,0.2,0)
+pfp.Position = UDim2.new(0.05,0,0.05,0)
+pfp.BackgroundTransparency = 1
+pfp.Image = CUSTOM_PFP
+pfp.Parent = frame
+
+local pfpCorner = Instance.new("UICorner")
+pfpCorner.CornerRadius = UDim.new(1,0)
+pfpCorner.Parent = pfp
+
+--------------------------------------------------
+-- NAME LABEL
+--------------------------------------------------
+local nameLabel = Instance.new("TextLabel")
+nameLabel.Size = UDim2.new(0.6,0,0.15,0)
+nameLabel.Position = UDim2.new(0.3,0,0.07,0)
+nameLabel.BackgroundTransparency = 1
+nameLabel.Text = CUSTOM_NAME
+nameLabel.TextColor3 = Color3.fromRGB(255,255,255)
+nameLabel.TextScaled = true
+nameLabel.Font = Enum.Font.GothamBold
+nameLabel.Parent = frame
+
+--------------------------------------------------
+-- TITLE
+--------------------------------------------------
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1,0,0.15,0)
+title.Position = UDim2.new(0,0,0.25,0)
+title.BackgroundTransparency = 1
+title.Text = "Item Spawner"
+title.TextColor3 = Color3.fromRGB(255,255,255)
+title.TextScaled = true
+title.Font = Enum.Font.GothamBold
+title.Parent = frame
+
+--------------------------------------------------
+-- "Please wait..." LABEL (hidden by default)
+--------------------------------------------------
+local waitLabel = Instance.new("TextLabel")
+waitLabel.Size = UDim2.new(0.3,0,0.08,0)
+waitLabel.Position = UDim2.new(0.02,0,0.9,0)
+waitLabel.BackgroundTransparency = 1
+waitLabel.Text = "Please wait..."
+waitLabel.TextColor3 = Color3.fromRGB(200,200,200)
+waitLabel.TextScaled = true
+waitLabel.Font = Enum.Font.Gotham
+waitLabel.TextXAlignment = Enum.TextXAlignment.Left
+waitLabel.TextYAlignment = Enum.TextYAlignment.Bottom
+waitLabel.Visible = false -- hidden by default
+waitLabel.Parent = frame
+
+--------------------------------------------------
+-- TEXTBOX
+--------------------------------------------------
+local textBox = Instance.new("TextBox")
+textBox.Size = UDim2.new(0.8,0,0.2,0)
+textBox.Position = UDim2.new(0.1,0,0.45,0)
+textBox.BackgroundColor3 = Color3.fromRGB(25,25,25)
+textBox.PlaceholderText = "Enter text..."
+textBox.TextColor3 = Color3.fromRGB(255,255,255)
+textBox.TextScaled = true
+textBox.Font = Enum.Font.Gotham
+textBox.Parent = frame
+
+local textCorner = Instance.new("UICorner")
+textCorner.CornerRadius = UDim.new(0.1,0)
+textCorner.Parent = textBox
+
+--------------------------------------------------
+-- SPAWN BUTTON
+--------------------------------------------------
+local spawnButton = Instance.new("TextButton")
+spawnButton.Size = UDim2.new(0.8,0,0.2,0)
+spawnButton.Position = UDim2.new(0.1,0,0.7,0)
+spawnButton.BackgroundColor3 = Color3.fromRGB(30,30,30)
+spawnButton.Text = "Spawn"
+spawnButton.TextColor3 = Color3.fromRGB(255,255,255)
+spawnButton.TextScaled = true
+spawnButton.Font = Enum.Font.GothamBold
+spawnButton.Parent = frame
+
+local buttonCorner = Instance.new("UICorner")
+buttonCorner.CornerRadius = UDim.new(0.1,0)
+buttonCorner.Parent = spawnButton
+
+-- BUTTON FUNCTION
+spawnButton.MouseButton1Click:Connect(function()
+    -- Show "Please wait..."
+    waitLabel.Visible = true
+    
+    -- Simulate a delay (like processing)
+    task.spawn(function()
+        task.wait(2) -- 2 seconds wait
+        waitLabel.Visible = false
+    end)
+    
+    print("Button clicked with input: " .. textBox.Text)
+end)
+
+--------------------------------------------------
+-- DRAG SYSTEM (works on frame + children, except when typing)
+--------------------------------------------------
+local dragging = false
+local dragInput, dragStart, startPos
+
+local function update(input)
+    local delta = input.Position - dragStart
+    frame.Position = UDim2.new(
+        startPos.X.Scale,
+        startPos.X.Offset + delta.X,
+        startPos.Y.Scale,
+        startPos.Y.Offset + delta.Y
+    )
+end
+
+-- Start drag
+local function dragStartFunc(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        if UIS:GetFocusedTextBox() ~= nil then return end -- Don't drag while typing
+        dragging = true
+        dragStart = input.Position
+        startPos = frame.Position
+
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then
+                dragging = false
+            end
+        end)
+    end
+end
+
+frame.InputBegan:Connect(dragStartFunc)
+-- Also allow children to start drag
+for _, child in pairs(frame:GetDescendants()) do
+    if child:IsA("GuiObject") then
+        child.InputBegan:Connect(dragStartFunc)
+    end
+end
+
+frame.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement then
+        dragInput = input
+    end
+end)
+
+UIS.InputChanged:Connect(function(input)
+    if input == dragInput and dragging then
+        update(input)
+    end
+end)
